@@ -5,6 +5,7 @@ import { PrismaClient } from "../../../generated/prisma/client.ts";
 
 const revisionId = 1;
 const heartbeatInterval = 30000;
+const heartbeatTimeout = 5000;
 
 function ownerFields(ownerId) {
   if (!ownerId) return { userId: null, guestHash: null };
@@ -133,6 +134,7 @@ export async function connectMySql(connectionString) {
   });
   let lock;
   let heartbeat;
+  let pingDeadline;
   let failed = false;
   const unavailable = () =>
     Object.assign(
@@ -145,13 +147,11 @@ export async function connectMySql(connectionString) {
   const close = async () => {
     failed = true;
     clearInterval(heartbeat);
+    clearTimeout(pingDeadline);
     await Promise.allSettled([lock?.end(), prisma.$disconnect()]);
   };
   try {
-    lock = await mariadb.createConnection({
-      ...connection,
-      socketTimeout: 5000,
-    });
+    lock = await mariadb.createConnection(connection);
     lock.on("error", () => {
       failed = true;
     });
@@ -172,10 +172,20 @@ export async function connectMySql(connectionString) {
       );
     }
     heartbeat = setInterval(() => {
-      if (!failed)
-        void lock.query({ sql: "SELECT 1", timeout: 5000 }).catch(() => {
+      if (failed) return;
+      // Bound the ping rather than timing out a healthy idle lock connection.
+      // The connector's per-query SQL timeout is unavailable on MySQL.
+      pingDeadline = setTimeout(() => {
+        failed = true;
+        lock.destroy();
+      }, heartbeatTimeout);
+      pingDeadline.unref();
+      void lock
+        .ping()
+        .catch(() => {
           failed = true;
-        });
+        })
+        .finally(() => clearTimeout(pingDeadline));
     }, heartbeatInterval);
     heartbeat.unref();
     await prisma.storeRevision.upsert({

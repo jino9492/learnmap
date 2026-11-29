@@ -163,6 +163,13 @@ test(
         ).text(),
         bytes,
       );
+      // Let the real MySQL lock connection stay idle through its first heartbeat.
+      await new Promise((resolve) => setTimeout(resolve, 32000));
+      assert.equal(
+        (await read(second, "/api/account")).user.email,
+        credentials.email,
+      );
+      await assert.rejects(connectMySql(url), /Another LearnMap API/);
     } finally {
       await app.close();
     }
