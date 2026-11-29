@@ -16,11 +16,13 @@ npm start
 - 개발할 때는 `npm run dev`로 API와 Vite를 실행하고 [개발 서버](http://127.0.0.1:5173)를 엽니다. API 포트는 `API_PORT`로 바꿀 수 있습니다.
 - 과목, 업로드 원본, 문제 풀이 기록은 `.learnmap/workspace.json`에 저장됩니다. 같은 파일을 여러 서버에서 동시에 열지 마세요.
 - 로그인 없이 학습할 수 있습니다. 로그인하면 현재 브라우저의 비로그인 과목이 계정으로 이동하고, 다른 기기에서도 볼 수 있습니다.
-- 스캔 PDF를 읽으려면 Windows 한국어 OCR 언어 팩이 필요합니다. 업로드 한도는 파일당 11 MiB입니다.
+- 스캔 PDF를 읽으려면 Windows 한국어 OCR 언어 팩 또는 Linux의 Tesseract 한국어·영어 언어 팩이 필요합니다. 업로드 한도는 파일당 11 MiB입니다.
 
 CLI에서는 `npm run ai -- examples/lecture.pdf`로 분석할 수 있습니다. 텍스트 추출만 확인하려면 `--extract-only`를 붙입니다. `--concept-mode conceptual`은 세부 항목을 핵심 개념으로 묶습니다.
 
 ## 운영 환경
+
+Ubuntu API 서버에서 스캔 PDF도 분석하려면 `sudo apt install tesseract-ocr tesseract-ocr-kor tesseract-ocr-eng`를 실행합니다. `tesseract --list-langs`에서 `kor`와 `eng`를 확인한 뒤 API를 다시 시작하고 실패한 자료를 재분석합니다.
 
 1. MySQL 8.0 이상에 LearnMap 전용 데이터베이스와 계정을 만듭니다.
 

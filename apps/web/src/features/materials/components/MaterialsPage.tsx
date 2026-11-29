@@ -426,8 +426,7 @@ export const UploadDialog = ({ onClose }: { onClose: () => void }) => {
             </select>
           </label>
           <p className="muted small">
-            PPT는 PDF로 내보낸 후 추가해 주세요. 이미지 기반 PDF는 Windows OCR로
-            본문을 인식합니다.
+            PPT는 PDF로 내보낸 후 추가해 주세요. 스캔 PDF는 서버에서 OCR로 읽습니다.
           </p>
           <button className="primary full" type="submit">
             자료 추가 및 분석
