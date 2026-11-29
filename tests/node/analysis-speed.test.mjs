@@ -3,15 +3,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
-import { createDemoServer } from '../apps/api/src/demo-server.mjs';
-import { analyzeRelations, generateQuestion, AiError } from '../apps/api/src/ai/index.ts';
+import { createLocalServer } from '../../apps/api/src/local-server.mjs';
+import { analyzeRelations, generateQuestion, AiError } from '../../apps/api/src/ai/index.ts';
 
 test('on-demand publishing eliminates upfront lesson requests and preserves the graph on failed expansion', async () => {
   for (const mode of ['on-demand', 'eager']) {
     const { fetch } = createBrowserFetch();
     const calls = [];
     let fail = false;
-    const server = createDemoServer({ env: { AI_DETAIL_MODE: mode }, clientFactory: () => ({ async generate(request) {
+    const server = createLocalServer({ env: { AI_DETAIL_MODE: mode }, clientFactory: () => ({ async generate(request) {
       calls.push(request.name);
       if (request.name === 'concept_extraction') {
         const source = request.data.sources[0];

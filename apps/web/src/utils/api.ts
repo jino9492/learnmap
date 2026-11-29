@@ -1,4 +1,4 @@
-import { createAiLoading } from "../../../demo/loading.js";
+import { createAiLoading } from "../components/ai-loading/loading.js";
 import { z } from "zod";
 
 const citation = z.object({ sourceLocation: z.string(), evidence: z.string() });

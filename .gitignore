@@ -5,7 +5,9 @@ node_modules/
 /logs/
 .learnmap/
 output/
-tests/
+/tests/*
+!/tests/e2e/
+!/tests/node/
 docs/
 
 AGENT.md

@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { representativeConceptGroups, collapseConceptFacets } from '../apps/api/src/features/knowledge-graph/core-groups.ts';
-import { conceptProjection } from '../apps/web/src/features/knowledge-graph/graph-view.ts';
-import { organizeConcepts } from '../apps/api/src/ai/concept-organization/index.ts';
-import { combineSubject } from '../apps/api/src/features/workspace/index.mjs';
+import { representativeConceptGroups, collapseConceptFacets } from '../../apps/api/src/features/knowledge-graph/core-groups.ts';
+import { conceptProjection } from '../../apps/web/src/features/knowledge-graph/graph-view.ts';
+import { organizeConcepts } from '../../apps/api/src/ai/concept-organization/index.ts';
+import { combineSubject } from '../../apps/api/src/features/workspace/index.mjs';
 
 const node = (id, name) => ({ id, name, description: `${name}에 대한 근거 있는 설명입니다.`, sourceLocation: `page:${id}`, evidence: `${name} 원문입니다.` });
 const facets = ['전문가 시스템의 지식베이스와 추론', '전문가 시스템의 산업 적용', '전문가 시스템의 규칙 유지보수와 충돌', '전문가 시스템의 지식 획득 병목'].map((name, index) => node(`e${index}`, name));

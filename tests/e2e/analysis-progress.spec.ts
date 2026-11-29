@@ -1,67 +1,92 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Route } from "@playwright/test";
 
-test("interactive loading dialog shows queue wait and resumes automatically", async ({
-  page,
-}) => {
-  let waiting = true;
-  await page.route("**/api/analyses/queue-dialog", (route) =>
-    route.fulfill({
-      json: {
-        queueState: waiting
-          ? { waiting: 1, active: 0 }
-          : { waiting: 0, active: 1 },
-      },
-    }),
-  );
-  await page.goto("/");
-  await page.evaluate(async () => {
-    const path = "/loading.js";
-    const { createAiLoading } = await import(path);
-    void createAiLoading()(
-      "questions",
-      () =>
-        new Promise<void>((resolve) => {
-          (
-            window as unknown as { finishQueueTest: () => void }
-          ).finishQueueTest = resolve;
-        }),
-      "/api/analyses/queue-dialog",
+test.describe("quiz queue", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.route("**/api/subjects/queue-test", (route) =>
+      route.fulfill({
+        json: {
+          id: "queue-test",
+          name: "대기 상태 확인",
+          graph: {
+            concepts: [
+              {
+                id: "c1",
+                name: "페이지 폴트",
+                description: "개념 설명",
+                sourceLocation: "page:1",
+                evidence: "근거",
+              },
+            ],
+            relations: [],
+          },
+          progress: [],
+          history: [],
+          path: null,
+          materials: [],
+        },
+      }),
     );
   });
-  await expect(
-    page
-      .getByRole("dialog")
-      .getByRole("heading", { name: "대기 중", exact: true }),
-  ).toBeVisible();
-  waiting = false;
-  await expect(
-    page
-      .getByRole("dialog")
-      .getByRole("heading", {
-        name: "학습 자료를 바탕으로 문제를 생성하고 있어요",
-      }),
-  ).toBeVisible();
-  await page.evaluate(() =>
-    (window as unknown as { finishQueueTest: () => void }).finishQueueTest(),
-  );
-  await expect(page.locator("dialog.ai-loading")).not.toBeVisible();
-});
 
-test("a learner can cancel a queued operation from the dialog", async ({ page }) => {
-  await page.route("**/api/analyses/test/queue", route => route.fulfill({ json: { queueState: { waiting: 1, active: 0 } } }));
-  await page.goto("/");
-  await page.evaluate(async () => {
-    const path = "/loading.js";
-    const { createAiLoading } = await import(path);
-    void createAiLoading()("questions", (signal: AbortSignal) => new Promise<void>((_, reject) => {
-      signal.addEventListener("abort", () => reject(new Error("cancelled")), { once: true });
-    }), "/api/analyses/test/queue").catch((error: Error) => {
-      document.body.dataset.cancelResult = error.message;
+  test("the quiz shows when question generation leaves the queue", async ({
+    page,
+  }) => {
+    let waiting = true;
+    await page.route("**/api/analyses/queue-test/queue", (route) =>
+      route.fulfill({
+        json: {
+          queueState: { waiting: waiting ? 1 : 0, active: waiting ? 0 : 1 },
+        },
+      }),
+    );
+    const question = Promise.withResolvers<Route>();
+    await page.route("**/api/analyses/queue-test/questions", question.resolve);
+    await page.goto("/subjects/queue-test/concepts/c1/quiz");
+    await page.getByRole("button", { name: "문제 생성", exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(
+      dialog.getByRole("heading", { name: "대기 중" }),
+    ).toBeVisible();
+    waiting = false;
+    await expect(
+      dialog.getByRole("heading", {
+        name: "문제 생성 중",
+      }),
+    ).toBeVisible();
+    await (
+      await question.promise
+    ).fulfill({
+      json: {
+        setId: "set-1",
+        total: 1,
+        questions: [
+          {
+            questionId: "q1",
+            topic: "페이지 폴트",
+            question: {
+              type: "ESSAY",
+              question: "페이지 폴트란?",
+              options: [],
+            },
+          },
+        ],
+      },
     });
+    await expect(dialog).not.toBeVisible();
+    await expect(page.getByText("페이지 폴트란?")).toBeVisible();
   });
-  await page.getByRole("button", {name: "대기 취소"}).click();
-  await expect(page.locator("dialog.ai-loading")).not.toBeVisible();
-  await expect(page.locator("body")).toHaveAttribute("data-cancel-result", "AI 작업을 취소했습니다.");
+
+  test("a learner can cancel queued question generation", async ({ page }) => {
+    await page.route("**/api/analyses/queue-test/queue", (route) =>
+      route.fulfill({ json: { queueState: { waiting: 1, active: 0 } } }),
+    );
+    await page.route("**/api/analyses/queue-test/questions", () => {});
+    await page.goto("/subjects/queue-test/concepts/c1/quiz");
+    await page.getByRole("button", { name: "문제 생성", exact: true }).click();
+    await page.getByRole("button", { name: "대기 취소" }).click();
+    await expect(page.getByRole("dialog")).not.toBeVisible();
+    await expect(page.getByText("AI 작업을 취소했습니다.")).toBeVisible();
+  });
 });
 
 test("an already-running server without the progress field uses its live analysis log", async ({

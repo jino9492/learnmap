@@ -4,9 +4,9 @@ import { once } from 'node:events';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createDemoServer } from '../apps/api/src/demo-server.mjs';
+import { createLocalServer } from '../../apps/api/src/local-server.mjs';
 import { createBrowserFetch } from './browser-fetch.mjs';
-const fixture = JSON.parse(await readFile(new URL('../examples/fixture.json', import.meta.url), 'utf8'));
+const fixture = JSON.parse(await readFile(new URL('../../examples/fixture.json', import.meta.url), 'utf8'));
 const fixtureClientFactory = () => ({ async generate(request) {
   let value = structuredClone(fixture[request.name]);
   if (request.name === 'concept_extraction') {
@@ -17,12 +17,12 @@ const fixtureClientFactory = () => ({ async generate(request) {
   if (request.name === 'question_generation') value.type = request.data.type;
   return request.schema.parse(value);
 } });
-import { createAccounts } from '../apps/api/src/features/accounts/index.mjs';
-import { createWorkspace } from '../apps/api/src/features/workspace/index.mjs';
+import { createAccounts } from '../../apps/api/src/features/accounts/index.mjs';
+import { createWorkspace } from '../../apps/api/src/features/workspace/index.mjs';
 
 const credentials = { email: 'learner@example.com', password: 'learnmap-password-123' };
 async function start(storagePath, env = {}) {
-  const server = createDemoServer({ storagePath, env, clientFactory: fixtureClientFactory });
+  const server = createLocalServer({ storagePath, env, clientFactory: fixtureClientFactory });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   return {
@@ -59,7 +59,7 @@ test('guest graphs and learning state merge into an account, sync across devices
     assert.equal((await initial.json()).user, null);
     assert.match(initial.headers.get('set-cookie'), /HttpOnly; SameSite=Lax/);
     const one = await subject(first, server.base, '첫 기기 지도');
-    const upload = await first.fetch(`${server.base}/api/analyses?filename=lecture.txt&subjectId=${one.id}`, { method: 'POST', body: await readFile(new URL('../examples/lecture.txt', import.meta.url)) });
+    const upload = await first.fetch(`${server.base}/api/analyses?filename=lecture.txt&subjectId=${one.id}`, { method: 'POST', body: await readFile(new URL('../../examples/lecture.txt', import.meta.url)) });
     assert.equal(upload.status, 202);
     const { id: materialId } = await upload.json();
     await ready(first, server.base, materialId);

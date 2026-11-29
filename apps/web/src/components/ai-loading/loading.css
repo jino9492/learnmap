@@ -34,11 +34,15 @@ dialog.ai-loading::backdrop {
   border: 4px solid #eef4ff;
   border-top-color: #3b6eea;
   border-radius: 50%;
-  animation: ai-loading-spin .9s linear infinite;
+  animation: ai-loading-spin 0.9s linear infinite;
 }
 @keyframes ai-loading-spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ai-loading-spinner { animation: none; }
+  .ai-loading-spinner {
+    animation: none;
+  }
 }

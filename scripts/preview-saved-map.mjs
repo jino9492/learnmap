@@ -1,7 +1,7 @@
 import { readFile, mkdir } from "node:fs/promises";
 import { once } from "node:events";
 import { chromium } from "@playwright/test";
-import { createDemoServer } from "../apps/api/src/demo-server.mjs";
+import { createLocalServer } from "../apps/api/src/local-server.mjs";
 import {
   combineSubject,
   learningProgress,
@@ -33,7 +33,7 @@ const response = {
   history: subject.history,
   path: subject.path,
 };
-const server = createDemoServer({
+const server = createLocalServer({
   env: {},
   clientFactory: () => ({
     async generate() {

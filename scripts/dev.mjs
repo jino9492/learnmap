@@ -3,7 +3,7 @@ import { spawn } from "node:child_process";
 const processes = [
   spawn(
     process.execPath,
-    ["--env-file-if-exists=.env", "apps/api/src/demo-server.mjs"],
+    ["--env-file-if-exists=.env", "apps/api/src/local-server.mjs"],
     { stdio: "inherit", windowsHide: true },
   ),
   spawn(

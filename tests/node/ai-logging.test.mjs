@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { randomUUID } from "node:crypto";
-import { createJsonClient } from "../apps/api/src/ai/core/http.ts";
-import { AiError } from "../apps/api/src/ai/core/errors.ts";
+import { createJsonClient } from "../../apps/api/src/ai/core/http.ts";
+import { AiError } from "../../apps/api/src/ai/core/errors.ts";
 
 test("AI logs persist starts, retries, validated success and failures without request bodies", async () => {
   const task = `logging_test_${randomUUID()}`;

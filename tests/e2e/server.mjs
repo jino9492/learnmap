@@ -1,11 +1,11 @@
 import { readFile } from "node:fs/promises";
-import { createDemoServer } from "../apps/api/src/demo-server.mjs";
+import { createLocalServer } from "../../apps/api/src/local-server.mjs";
 
 // An in-memory fixture server keeps browser tests independent of real AI and user data.
 const fixture = JSON.parse(
-  await readFile(new URL("../examples/fixture.json", import.meta.url), "utf8"),
+  await readFile(new URL("../../examples/fixture.json", import.meta.url), "utf8"),
 );
-const server = createDemoServer({
+const server = createLocalServer({
   env: {},
   clientFactory: () => ({
     async generate(request) {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createApiServer } from "../apps/api/src/api-app.mjs";
+import { createApiServer } from "../../apps/api/src/api-app.mjs";
 import { createBrowserFetch } from "./browser-fetch.mjs";
 
 const url = process.env.LEARNMAP_TEST_DATABASE_URL;
@@ -10,7 +10,7 @@ test(
   { skip: !url },
   async () => {
     const { connectMySql } =
-      await import("../apps/api/src/infrastructure/database/mysql.mjs");
+      await import("../../apps/api/src/infrastructure/database/mysql.mjs");
     const start = async () => {
       const persistence = await connectMySql(url);
       const app = await createApiServer({

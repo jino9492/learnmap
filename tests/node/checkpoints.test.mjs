@@ -4,17 +4,17 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, readdir, writeFile, rm } from "node:fs/promises";
 import { join, dirname, resolve } from "node:path";
 import { tmpdir } from "node:os";
-import { createCheckpoints } from "../apps/api/src/features/material-analysis/checkpoints.mjs";
-import { crossMaterialRequests } from "../apps/api/src/ai/relation-analysis/cross-material.ts";
-import { analyzeRelations } from "../apps/api/src/ai/relation-analysis/index.ts";
-import { organizeConcepts } from "../apps/api/src/ai/concept-organization/index.ts";
-import { analysisOptionsFromEnv } from "../apps/api/src/ai/core/config.ts";
-import { mapBatches } from "../apps/api/src/ai/core/batches.ts";
-import { AiError } from "../apps/api/src/ai/core/errors.ts";
-import { createDemoServer } from "../apps/api/src/demo-server.mjs";
+import { createCheckpoints } from "../../apps/api/src/features/material-analysis/checkpoints.mjs";
+import { crossMaterialRequests } from "../../apps/api/src/ai/relation-analysis/cross-material.ts";
+import { analyzeRelations } from "../../apps/api/src/ai/relation-analysis/index.ts";
+import { organizeConcepts } from "../../apps/api/src/ai/concept-organization/index.ts";
+import { analysisOptionsFromEnv } from "../../apps/api/src/ai/core/config.ts";
+import { mapBatches } from "../../apps/api/src/ai/core/batches.ts";
+import { AiError } from "../../apps/api/src/ai/core/errors.ts";
+import { createLocalServer } from "../../apps/api/src/local-server.mjs";
 import { once } from "node:events";
-import { createConfiguredClient } from "../apps/api/src/ai/core/config.ts";
-import { object, text } from "../apps/api/src/ai/core/schema.ts";
+import { createConfiguredClient } from "../../apps/api/src/ai/core/config.ts";
+import { object, text } from "../../apps/api/src/ai/core/schema.ts";
 
 async function temporary(run) {
   const directory = await mkdtemp(join(tmpdir(), "learnmap-checkpoints-"));
@@ -294,7 +294,7 @@ test("completed file stages are reused after restarting the API server", async (
     let server;
     const storagePath = join(directory, "workspace.json");
     const start = async () => {
-      server = createDemoServer({
+      server = createLocalServer({
         env: {},
         storagePath,
         clientFactory: () => ({

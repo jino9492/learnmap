@@ -11,21 +11,12 @@ const contentTypes = {
 
 // Serve only the compiled UI and its public assets, never arbitrary workspace files.
 export async function webAsset(pathname, origin) {
-  const isPage =
-    pathname === "/" ||
-    (!/^\/(api|demo)(\/|$)/.test(pathname) && !pathname.includes("."));
+  const isPage = !/^\/api(\/|$)/.test(pathname) && !pathname.includes(".");
   const isAsset = /^\/assets\/[a-zA-Z0-9_.-]+\.(js|css|svg|png|woff2)$/.test(
     pathname,
   );
-  if (!isPage && !isAsset && pathname !== "/web.js") return null;
+  if (!isPage && !isAsset) return null;
   try {
-    if (pathname === "/web.js") {
-      const html = await readFile(new URL("index.html", root), "utf8");
-      const entry = /src="(\/assets\/[^" ]+\.js)"/.exec(html)?.[1];
-      return entry
-        ? { content: `import ${JSON.stringify(entry)};`, type: contentTypes.js }
-        : null;
-    }
     if (isPage) {
       const html = await readFile(new URL("index.html", root), "utf8");
       return {

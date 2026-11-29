@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createOpenAiClient } from "../apps/api/src/ai/core/client.ts";
-import { openAiSchema } from "../apps/api/src/ai/core/openai-schema.ts";
-import { conceptGenerationSchema } from "../apps/api/src/ai/core/schemas.ts";
-import { list, object, optional, text } from "../apps/api/src/ai/core/schema.ts";
+import { createOpenAiClient } from "../../apps/api/src/ai/core/client.ts";
+import { openAiSchema } from "../../apps/api/src/ai/core/openai-schema.ts";
+import { conceptGenerationSchema } from "../../apps/api/src/ai/core/schemas.ts";
+import { list, object, optional, text } from "../../apps/api/src/ai/core/schema.ts";
 
 test("OpenAI concept extraction sends required nullable details and parses null as omitted", async () => {
   const schema = conceptGenerationSchema(["e1"]);

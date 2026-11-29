@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { UsageRequestQueue, scopedAiClient, createAiQueues, coolDownModel, queueLane, usageTokens, queueLimitsFromEnv } from '../apps/api/src/ai/core/queue.ts';
-import { createJsonClient } from '../apps/api/src/ai/core/http.ts';
-import { analysisProgress } from '../apps/api/src/features/material-analysis/progress.mjs';
+import { UsageRequestQueue, scopedAiClient, createAiQueues, coolDownModel, queueLane, usageTokens, queueLimitsFromEnv } from '../../apps/api/src/ai/core/queue.ts';
+import { createJsonClient } from '../../apps/api/src/ai/core/http.ts';
+import { analysisProgress } from '../../apps/api/src/features/material-analysis/progress.mjs';
 const flush = () => new Promise(resolve => setImmediate(resolve));
 const makeQueue = (t, limits = {}) => {
   const queue = new UsageRequestQueue({tokens: 1000, requests: 100, concurrency: 1, windowMs: 1000, ...limits});

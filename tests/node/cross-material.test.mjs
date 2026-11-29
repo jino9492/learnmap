@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeRelations } from '../apps/api/src/ai/relation-analysis/index.ts';
-import { crossMaterialRequests } from '../apps/api/src/ai/relation-analysis/cross-material.ts';
-import { createConfiguredClient } from '../apps/api/src/ai/core/config.ts';
-import { object, text } from '../apps/api/src/ai/core/schema.ts';
-import { AiError } from '../apps/api/src/ai/core/errors.ts';
-import { requestCharacters, REQUEST_CHARACTERS } from '../apps/api/src/ai/core/partition.ts';
-import { createAnalysisCache } from '../apps/api/src/features/material-analysis/cache.mjs';
+import { analyzeRelations } from '../../apps/api/src/ai/relation-analysis/index.ts';
+import { crossMaterialRequests } from '../../apps/api/src/ai/relation-analysis/cross-material.ts';
+import { createConfiguredClient } from '../../apps/api/src/ai/core/config.ts';
+import { object, text } from '../../apps/api/src/ai/core/schema.ts';
+import { AiError } from '../../apps/api/src/ai/core/errors.ts';
+import { requestCharacters, REQUEST_CHARACTERS } from '../../apps/api/src/ai/core/partition.ts';
+import { createAnalysisCache } from '../../apps/api/src/features/material-analysis/cache.mjs';
 
 function input(count = 5) {
   const concepts = ['a', 'b', 'c'].flatMap((origin) => Array.from({ length: count }, (_, index) => ({

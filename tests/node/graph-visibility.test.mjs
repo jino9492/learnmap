@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { equivalentGroups, inferEquivalentGroups, equivalenceSignature } from '../apps/api/src/ai/concept-organization/equivalence.ts';
-import { conceptProjection, explorationGroups, radialGraphLayout, prerequisiteConcepts } from '../apps/web/src/features/knowledge-graph/graph-view.ts';
-import { combineSubject } from '../apps/api/src/features/workspace/index.mjs';
+import { equivalentGroups, inferEquivalentGroups, equivalenceSignature } from '../../apps/api/src/ai/concept-organization/equivalence.ts';
+import { conceptProjection, explorationGroups, radialGraphLayout, prerequisiteConcepts } from '../../apps/web/src/features/knowledge-graph/graph-view.ts';
+import { combineSubject } from '../../apps/api/src/features/workspace/index.mjs';
 
 const concept = (id, name, description = '데이터로 패턴을 학습하는 개념입니다.') => ({ id, name, description, sourceLocation: `${id}/page:1`, evidence: description });
 

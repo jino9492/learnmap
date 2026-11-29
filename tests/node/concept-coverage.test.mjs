@@ -6,15 +6,15 @@ import { once } from 'node:events';
 import { mkdtemp, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, dirname, basename, resolve } from 'node:path';
-import { extractConcepts, organizeConcepts } from '../apps/api/src/ai/index.ts';
-import { expandConceptDetails } from '../apps/api/src/ai/concept-extraction/details.ts';
-import { AiError } from '../apps/api/src/ai/core/errors.ts';
-import { explanationBlocks } from '../apps/web/explanation.ts';
-import { questionTargets } from '../apps/api/src/ai/question-generation/index.ts';
-import { createWorkspace, combineSubject, learningProgress, conceptContentKey } from '../apps/api/src/features/workspace/index.mjs';
-import { createDemoServer } from '../apps/api/src/demo-server.mjs';
+import { extractConcepts, organizeConcepts } from '../../apps/api/src/ai/index.ts';
+import { expandConceptDetails } from '../../apps/api/src/ai/concept-extraction/details.ts';
+import { AiError } from '../../apps/api/src/ai/core/errors.ts';
+import { explanationBlocks } from '../../apps/web/explanation.ts';
+import { questionTargets } from '../../apps/api/src/ai/question-generation/index.ts';
+import { createWorkspace, combineSubject, learningProgress, conceptContentKey } from '../../apps/api/src/features/workspace/index.mjs';
+import { createLocalServer } from '../../apps/api/src/local-server.mjs';
 
-const lesson = JSON.parse(await readFile(new URL('../examples/fixture.json', import.meta.url), 'utf8')).concept_detail_expansion.description;
+const lesson = JSON.parse(await readFile(new URL('../../examples/fixture.json', import.meta.url), 'utf8')).concept_detail_expansion.description;
 const hasExplanation = (value) => typeof value === 'string' && Boolean(value.trim());
 
 const details = ['정의', '작동 원리', '예외 조건'].map((name, index) => ({
@@ -104,7 +104,7 @@ test('question sets grade cumulatively, survive restart, reject duplicate and su
   let server;
   let base;
   async function start() {
-    server = createDemoServer({ storagePath, clientFactory, env: {} });
+    server = createLocalServer({ storagePath, clientFactory, env: {} });
     server.listen(0, '127.0.0.1'); await once(server, 'listening');
     base = `http://127.0.0.1:${server.address().port}/api/analyses/${id}`;
   }

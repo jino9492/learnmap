@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeRelations } from '../apps/api/src/ai/relation-analysis/index.ts';
-import { reviewRelations } from '../apps/api/src/ai/relation-analysis/review.ts';
-import { relationEvidence } from '../apps/api/src/ai/relation-analysis/evidence.ts';
-import { explicitHierarchyDirection } from '../apps/api/src/ai/relation-analysis/direction.ts';
-import { expandConceptDetails } from '../apps/api/src/ai/concept-extraction/details.ts';
-import { validateConceptExplanation } from '../apps/api/src/ai/concept-extraction/quality.ts';
-import { validateGraph } from '../apps/api/src/features/knowledge-graph/index.ts';
-import { combineSubject } from '../apps/api/src/features/workspace/index.mjs';
-import { requestCharacters, REQUEST_CHARACTERS } from '../apps/api/src/ai/core/partition.ts';
-import { AiError } from '../apps/api/src/ai/core/errors.ts';
+import { analyzeRelations } from '../../apps/api/src/ai/relation-analysis/index.ts';
+import { reviewRelations } from '../../apps/api/src/ai/relation-analysis/review.ts';
+import { relationEvidence } from '../../apps/api/src/ai/relation-analysis/evidence.ts';
+import { explicitHierarchyDirection } from '../../apps/api/src/ai/relation-analysis/direction.ts';
+import { expandConceptDetails } from '../../apps/api/src/ai/concept-extraction/details.ts';
+import { validateConceptExplanation } from '../../apps/api/src/ai/concept-extraction/quality.ts';
+import { validateGraph } from '../../apps/api/src/features/knowledge-graph/index.ts';
+import { combineSubject } from '../../apps/api/src/features/workspace/index.mjs';
+import { requestCharacters, REQUEST_CHARACTERS } from '../../apps/api/src/ai/core/partition.ts';
+import { AiError } from '../../apps/api/src/ai/core/errors.ts';
 
 const source = '머신러닝은 데이터에서 패턴을 학습하는 인공지능의 한 분야입니다. 딥러닝은 심층 신경망을 사용하는 머신러닝의 한 분야입니다.';
 const material = { id: 'lecture02', title: '인공지능', sources: [{ location: 'page:16', text: source }] };

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   buildLearningPath,
   companionConcepts,
-} from "../apps/shared/learning-path.ts";
+} from "../../apps/shared/learning-path.ts";
 
 const graph = {
   concepts: ["C", "B", "A", "D"].map((id) => ({ id, name: id })),

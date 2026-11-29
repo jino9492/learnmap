@@ -188,17 +188,26 @@ test("create subject and upload, reanalyze, and delete material from the React U
   await upload.getByRole("button", { name: "자료 추가 및 분석" }).click();
   await page.getByRole("link", { name: "자료", exact: true }).click();
   await expect(
-    page.locator("main").getByText("분석 완료", { exact: true }),
+    page
+      .getByRole("main")
+      .getByRole("status")
+      .filter({ hasText: /^분석 완료$/ }),
   ).toBeVisible({
     timeout: 15000,
   });
   await page.reload();
   await expect(
-    page.locator("main").getByText("분석 완료", { exact: true }),
+    page
+      .getByRole("main")
+      .getByRole("status")
+      .filter({ hasText: /^분석 완료$/ }),
   ).toBeVisible();
   await page.getByRole("button", { name: "다시 분석", exact: true }).click();
   await expect(
-    page.locator("main").getByText("분석 완료", { exact: true }),
+    page
+      .getByRole("main")
+      .getByRole("status")
+      .filter({ hasText: /^분석 완료$/ }),
   ).toBeVisible({
     timeout: 15000,
   });

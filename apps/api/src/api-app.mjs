@@ -1,5 +1,5 @@
 import Fastify, { LogController } from "fastify";
-import { createLearnMapHandler } from "./demo-server.mjs";
+import { createLearnMapHandler } from "./local-server.mjs";
 import { createWorkspace } from "./features/workspace/index.mjs";
 
 export async function createApiServer({

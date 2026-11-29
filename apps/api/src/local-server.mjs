@@ -1,12 +1,10 @@
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MIB } from "../../shared/upload-limit.ts";
-import { createParallelDemo, MAX_FILES, MAX_USERS } from "./features/parallel-demo/index.mjs";
 import { scopedAiClient } from "./ai/core/queue.ts";
 import { createAccounts } from './features/accounts/index.mjs';
 import { buildLearningPath } from "../../shared/learning-path.ts";
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
 import { logAiEvent } from "./ai/core/logging.ts";
-import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { createWorkspace, combineSubject, learningProgress, conceptContentKey } from "./features/workspace/index.mjs";
@@ -59,7 +57,7 @@ function text(value, name) {
 function errorInfo(error) {
   if (error instanceof AiError) return { code: error.code, message: error.message, ...(error.reason ? { reason: error.reason } : {}) };
   if (error instanceof HttpError || Number.isInteger(error.status)) return { code: "INPUT", message: error.message };
-  return { code: "INTERNAL", message: "The demo could not complete this operation." };
+  return { code: "INTERNAL", message: "Could not complete the request." };
 }
 
 function send(response, status, value) {
@@ -67,13 +65,13 @@ function send(response, status, value) {
   response.end(JSON.stringify(value));
 }
 
-export function createDemoServer(options) {
+export function createLocalServer(options) {
   return createServer(createLearnMapHandler(options));
 }
 
 export function createLearnMapHandler({
   env = process.env, storagePath, workspace = createWorkspace(storagePath),
-  serveWeb = true, parallelDemo = false,
+  serveWeb = true,
   clientFactory = (onEvent) => createConfiguredClient(env, { onEvent }),
 } = {}) {
   const { analyses, subjects } = workspace;
@@ -97,17 +95,6 @@ export function createLearnMapHandler({
       activeAnalyses--;
     };
   }
-  const experiment = parallelDemo && createParallelDemo({ analyze, analyses, subjects, reserveAnalysis });
-  const assets = new Map([
-    ["/demo", { url: new URL("../../demo/index.html", import.meta.url), type: "text/html; charset=utf-8" }],
-    ["/styles.css", { url: new URL("../../web/styles.css", import.meta.url), type: "text/css; charset=utf-8" }],
-    ["/assets/avatar.svg", { url: new URL("../../web/assets/avatar.svg", import.meta.url), type: "image/svg+xml" }],
-    ["/app.js", { url: new URL("../../demo/app.js", import.meta.url), type: "text/javascript; charset=utf-8" }],
-    ["/api.js", { url: new URL("../../demo/api.js", import.meta.url), type: "text/javascript; charset=utf-8" }],
-    ["/loading.js", { url: new URL("../../demo/loading.js", import.meta.url), type: "text/javascript; charset=utf-8" }],
-    ["/loading.css", { url: new URL("../../demo/loading.css", import.meta.url), type: "text/css; charset=utf-8" }],
-  ]);
-
   function snapshot(job) {
     return {
       id: job.id, status: job.status, busy: job.busy, mode: job.mode, queueState: job.queueState,
@@ -121,14 +108,13 @@ export function createLearnMapHandler({
     };
   }
 
-  async function analyze(job, name, bytes, previous = null, signal) {
+  async function analyze(job, name, bytes, previous = null) {
     const report = (event) => {
       job.events.push(event);
       if (event.kind !== "timing" && event.kind !== "request") logAiEvent({ ...event, analysisId: job.id });
     };
     await measureAnalysisStage("analysis", async () => {
       const options = analysisOptionsFromEnv(env);
-      if (parallelDemo) options.cacheEnabled = false;
       if (options.cacheEnabled) options.checkpoints = createCheckpoints({
         directory: storagePath ? `${storagePath}.checkpoints` : undefined,
         scope: analysisCacheScope(env, {}),
@@ -180,7 +166,7 @@ export function createLearnMapHandler({
       job.status = "extracting_text";
       job.material = await measureAnalysisStage("text", () => loadMaterialBytes(name, bytes), report);
       job.client = clientFactory((event) => job.events.push({ kind: "request", ...event }));
-      const graphClient = scopedAiClient(job.client, "graph", (state) => { job.queueState = state; }, signal);
+      const graphClient = scopedAiClient(job.client, "graph", (state) => { job.queueState = state; });
       const progress = (event) => report({ kind: "progress", ...event });
       job.status = "extracting_concepts";
       job.detailedConcepts = await stage("concepts", [job.material, detailMode], async () => {
@@ -291,10 +277,9 @@ export function createLearnMapHandler({
       await workspace.initialized;
       if (workspace.assertAvailable) await workspace.assertAvailable();
       const allowedHosts = [`127.0.0.1:${request.socket.localPort}`, `localhost:${request.socket.localPort}`];
-      if (!allowedHosts.includes(request.headers.host) && (!publicOrigin || request.headers.host !== new URL(publicOrigin).host)) throw new HttpError(403, "Local demo requests only.");
+      if (!allowedHosts.includes(request.headers.host) && (!publicOrigin || request.headers.host !== new URL(publicOrigin).host)) throw new HttpError(403, "Invalid request host.");
       if (request.headers.origin && request.headers.origin !== (publicOrigin ?? `http://${request.headers.host}`)) throw new HttpError(403, "Cross-origin requests are not allowed.");
       const url = new URL(request.url, `http://${request.headers.host}`);
-      if (experiment && url.pathname === "/") { response.writeHead(302, { Location: "/parallel" }); response.end(); return; }
       const compiled = serveWeb && request.method === 'GET' ? await webAsset(url.pathname, publicOrigin ?? `http://${request.headers.host}`) : null;
       if (compiled) {
         response.writeHead(200, {
@@ -304,42 +289,8 @@ export function createLearnMapHandler({
         response.end(compiled.content);
         return;
       }
-      const asset = assets.get(url.pathname);
-      if (serveWeb && request.method === "GET" && asset) {
-        const content = await readFile(asset.url);
-        response.writeHead(200, {
-          "Content-Type": asset.type, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
-          "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
-        });
-        response.end(content);
-        return;
-      }
       const identity = accounts.identify(request, response);
       const owns = (item) => item?.ownerId === identity.ownerId;
-      if (experiment && url.pathname.startsWith("/api/parallel-runs")) {
-        const owner = identity.ownerId;
-        if (url.pathname === "/api/parallel-runs" && request.method === "GET") {
-          const provider = env.AI_PROVIDER?.trim().toLowerCase() || "openai";
-          const prefix = provider.toUpperCase();
-          send(response, 200, { provider, model: env[prefix + "_MODEL"] || "", fastModel: env[prefix + "_FAST_MODEL"] || "",
-            maxFiles: MAX_FILES, maxUsers: MAX_USERS, run: experiment.snapshot(owner) });
-          return;
-        }
-        if (url.pathname === "/api/parallel-runs" && request.method === "POST") {
-          const type = request.headers["content-type"] ?? "";
-          if (!type.startsWith("multipart/form-data;")) throw new HttpError(400, "파일 묶음을 선택하세요.");
-          const data = await body(request, MAX_FILES * MAX_UPLOAD_BYTES + 65536);
-          let form;
-          try { form = await new Response(data, { headers: { "Content-Type": type } }).formData(); }
-          catch { throw new HttpError(400, "파일 묶음을 읽을 수 없습니다."); }
-          send(response, 202, { id: await experiment.start(owner, form) });
-          return;
-        }
-        const stop = /^\/api\/parallel-runs\/([a-f0-9-]+)\/stop$/.exec(url.pathname);
-        if (stop && request.method === "POST") { experiment.stop(owner, stop[1]); send(response, 200, {}); return; }
-      }
-      if (experiment && url.pathname.startsWith("/api/") && url.pathname !== "/api/account")
-        throw new HttpError(404, "실험 서버에서 제공하지 않는 기능입니다.");
       if (url.pathname === '/api/account' || url.pathname.startsWith('/api/account/')) {
         const input = request.method === 'POST' ? await jsonBody(request) : {};
         send(response, 200, await accounts.handle(url.pathname, request, response, identity, input, clientAddress));
@@ -425,12 +376,6 @@ export function createLearnMapHandler({
           void analyze(job, job.filename, Buffer.from(job.bytes, "base64"), previous).finally(release).catch(() => { process.stderr.write("Could not save reanalysis.\n"); });
           return;
         }
-      }
-      if (request.method === "GET" && url.pathname === "/api/config") {
-        const provider = env.AI_PROVIDER?.trim().toLowerCase() || "openai";
-        const model = provider === "ollama" ? env.OLLAMA_MODEL : provider === "gemini" ? env.GEMINI_MODEL : env.OPENAI_MODEL;
-        send(response, 200, { provider, model: model ?? "" });
-        return;
       }
       if (request.method === "POST" && url.pathname === "/api/analyses") {
         const mode = url.searchParams.get("mode") || "detailed";
@@ -575,13 +520,13 @@ export function createLearnMapHandler({
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const port = Number(process.env.DEMO_PORT || 8787);
+  const port = Number(process.env.API_PORT || process.env.DEMO_PORT || 8787);
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    process.stderr.write("DEMO_PORT must be an integer from 1 to 65535.\n");
+    process.stderr.write("The API port must be an integer from 1 to 65535.\n");
     process.exitCode = 1;
   } else {
-    const server = createDemoServer({ storagePath: resolve(".learnmap/workspace.json") });
-    server.on("error", (error) => { process.stderr.write(error.code === "EADDRINUSE" ? `LearnMap 포트 ${port}가 이미 사용 중입니다. 기존 LearnMap 서버가 실행 중이면 http://127.0.0.1:${port}에 접속하거나, 기존 서버를 종료한 뒤 npm start를 실행해 주세요.\n` : "Could not start the demo server.\n"); process.exitCode = 1; });
+    const server = createLocalServer({ storagePath: resolve(".learnmap/workspace.json") });
+    server.on("error", (error) => { process.stderr.write(error.code === "EADDRINUSE" ? `LearnMap 포트 ${port}가 이미 사용 중입니다. 기존 LearnMap 서버가 실행 중이면 http://127.0.0.1:${port}에 접속하거나, 기존 서버를 종료한 뒤 npm start를 실행해 주세요.\n` : "Could not start LearnMap.\n"); process.exitCode = 1; });
     server.listen(port, "127.0.0.1", () => process.stdout.write(`LearnMap: http://127.0.0.1:${port}\n`));
   }
 }

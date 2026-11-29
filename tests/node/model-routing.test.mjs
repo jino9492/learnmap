@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createConfiguredClient } from '../apps/api/src/ai/core/config.ts';
-import { object, text } from '../apps/api/src/ai/core/schema.ts';
-import { analysisCacheScope } from '../apps/api/src/features/material-analysis/cache.mjs';
-import { UsageRequestQueue } from '../apps/api/src/ai/core/queue.ts';
+import { createConfiguredClient } from '../../apps/api/src/ai/core/config.ts';
+import { object, text } from '../../apps/api/src/ai/core/schema.ts';
+import { analysisCacheScope } from '../../apps/api/src/features/material-analysis/cache.mjs';
+import { UsageRequestQueue } from '../../apps/api/src/ai/core/queue.ts';
 
 const schema = object({ value: text });
 const reasoningTasks = ['relation_analysis', 'relation_review', 'relation_adjudication'];

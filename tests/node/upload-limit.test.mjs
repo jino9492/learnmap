@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
-import { createDemoServer } from "../apps/api/src/demo-server.mjs";
+import { createLocalServer } from "../../apps/api/src/local-server.mjs";
 import { createBrowserFetch } from "./browser-fetch.mjs";
-import { MAX_UPLOAD_BYTES } from "../apps/shared/upload-limit.ts";
+import { MAX_UPLOAD_BYTES } from "../../apps/shared/upload-limit.ts";
 
 test("upload limit accepts the boundary and rejects declared or streamed excess before analysis", async () => {
-  const server = createDemoServer({ env: {}, clientFactory: () => { throw Error("Invalid PDF must not call AI"); } });
+  const server = createLocalServer({ env: {}, clientFactory: () => { throw Error("Invalid PDF must not call AI"); } });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   const url = `http://127.0.0.1:${server.address().port}/api/analyses?filename=limit.pdf`;
