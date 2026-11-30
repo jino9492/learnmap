@@ -35,8 +35,7 @@ export const AccountProvider = ({
     };
     return () => channel.close();
   }, []);
-  if (account.isPending)
-    return <p role="status">학습 공간을 준비하고 있습니다.</p>;
+  if (account.isPending) return null;
   if (account.isError)
     return (
       <div role="alert">
