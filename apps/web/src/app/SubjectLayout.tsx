@@ -1,4 +1,8 @@
-import { AccountButton, AccountStorageNotice } from "../features/accounts";
+import {
+  AccountButton,
+  AccountStorageNotice,
+  useAccountReady,
+} from "../features/accounts";
 import { useEffect, useState } from "react";
 import {
   Link,
@@ -39,6 +43,7 @@ const remember = (id: string) => {
 };
 
 export const SubjectLayout = () => {
+  const accountReady = useAccountReady();
   const queryClient = useQueryClient();
   const { subjectId = "" } = useParams();
   const navigate = useNavigate();
@@ -51,11 +56,13 @@ export const SubjectLayout = () => {
   const [create, setCreate] = useState(false);
   const [name, setName] = useState("");
   const workspace = useQuery({
+    enabled: accountReady,
     refetchOnWindowFocus: true,
     queryKey: ["workspace"],
     queryFn: () => request("/api/workspace", workspaceSchema),
   });
   const query = useQuery({
+    enabled: accountReady,
     refetchOnWindowFocus: true,
     queryKey: subjectKey(subjectId),
     queryFn: () =>
@@ -103,7 +110,6 @@ export const SubjectLayout = () => {
       .map((material) => `${material.id}:${material.status}`)
       .join("|"),
   ]);
-  if (query.isPending) return <p role="status">과목을 불러오고 있습니다.</p>;
   if (query.isError)
     return query.error instanceof ApiError && query.error.status === 404 ? (
       <NotFound />
@@ -113,10 +119,11 @@ export const SubjectLayout = () => {
         <button onClick={() => void query.refetch()}>다시 시도</button>
       </div>
     );
-  const subject = query.data;
-  const active = subject.materials.filter(
-    (material) => !["ready", "failed"].includes(material.status),
-  );
+  const subject = query.data ?? null;
+  const active =
+    subject?.materials.filter(
+      (material) => !["ready", "failed"].includes(material.status),
+    ) ?? [];
   return (
     <SubjectContext.Provider value={subject}>
       <header className="topbar">
@@ -130,9 +137,11 @@ export const SubjectLayout = () => {
           />
           LearnMap
         </Link>
-        <span id="subject-pill" className="pill blue">
-          {subject.name}
-        </span>
+        {subject && (
+          <span id="subject-pill" className="pill blue">
+            {subject.name}
+          </span>
+        )}
         <nav aria-label="주요 메뉴">
           <NavLink to={subjectUrl(subjectId)}>나의 학습 지도</NavLink>
           <NavLink to={subjectUrl(subjectId, "learning-path")}>
@@ -147,6 +156,7 @@ export const SubjectLayout = () => {
             type="search"
             placeholder="개념 검색"
             autoComplete="off"
+            disabled={!subject}
             value={searchParams.get("q") ?? ""}
             onChange={(event) => {
               const next = new URLSearchParams(searchParams);
@@ -161,7 +171,7 @@ export const SubjectLayout = () => {
         <button
           className="primary compact"
           onClick={() => setUpload(true)}
-          disabled={operations.busy}
+          disabled={!subject || operations.busy}
         >
           자료 추가
         </button>
@@ -169,7 +179,7 @@ export const SubjectLayout = () => {
       </header>
       <FeedbackBanners
         waiting={Boolean(
-          subject.queueState?.waiting && !subject.queueState.active,
+          subject?.queueState?.waiting && !subject.queueState.active,
         )}
       />
       <div
@@ -182,6 +192,7 @@ export const SubjectLayout = () => {
             <button
               className="icon-button"
               aria-label="과목 추가"
+              disabled={!subject}
               onClick={() => setCreate(true)}
             >
               +
@@ -206,9 +217,10 @@ export const SubjectLayout = () => {
             className="mobile-materials secondary compact"
             aria-expanded={materialsOpen}
             aria-controls="material-section"
+            disabled={!subject}
             onClick={() => setMaterialsOpen(!materialsOpen)}
           >
-            자료 관리 · {subject.materials.length}개
+            자료 관리{subject && ` · ${subject.materials.length}개`}
           </button>
           <div
             id="material-section"
@@ -217,8 +229,12 @@ export const SubjectLayout = () => {
             <div className="section-label materials-label">
               <Link to={subjectUrl(subjectId, "materials")}>자료</Link>
             </div>
-            <SidebarMaterials />
-            <button className="upload-card" onClick={() => setUpload(true)}>
+            {subject && <SidebarMaterials />}
+            <button
+              className="upload-card"
+              onClick={() => setUpload(true)}
+              disabled={!subject}
+            >
               <span className="plus">+</span>
               <span>
                 <strong>학습 자료 추가</strong>
@@ -231,7 +247,7 @@ export const SubjectLayout = () => {
           </div>
         </aside>
         <main id="main" tabIndex={-1}>
-          <Outlet />
+          {subject && <Outlet />}
         </main>
       </div>
       {active.length > 0 && (
@@ -260,8 +276,8 @@ export const SubjectLayout = () => {
           </ul>
         </div>
       )}
-      {upload && <UploadDialog onClose={() => setUpload(false)} />}
-      {create && (
+      {subject && upload && <UploadDialog onClose={() => setUpload(false)} />}
+      {subject && create && (
         <Modal
           titleId="subject-title"
           onClose={() => setCreate(false)}

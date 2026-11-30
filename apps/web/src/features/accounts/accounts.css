@@ -1,3 +1,7 @@
+.account-button[aria-hidden="true"] {
+  visibility: hidden;
+}
+
 #account-dialog {
   width: min(440px, calc(100% - 32px));
   max-height: calc(100dvh - 32px);

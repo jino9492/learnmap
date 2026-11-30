@@ -1,5 +1,9 @@
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MIB } from "../../../shared/upload-limit.ts";
-import { AccountButton, AccountRecovery } from "../features/accounts";
+import {
+  AccountButton,
+  AccountRecovery,
+  useAccountReady,
+} from "../features/accounts";
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -23,7 +27,9 @@ const remembered = () => {
 };
 
 export const Home = () => {
+  const accountReady = useAccountReady();
   const workspace = useQuery({
+    enabled: accountReady,
     refetchOnWindowFocus: true,
     queryKey: ["workspace"],
     queryFn: () => request("/api/workspace", workspaceSchema),
@@ -88,6 +94,7 @@ export const Home = () => {
       "#history": "history",
     } as Record<string, string>
   )[hash];
+  if ((legacyConcept || legacyPage) && workspace.isPending) return null;
   if (selected && (legacyConcept || legacyPage))
     return (
       <Navigate
@@ -148,6 +155,7 @@ export const Home = () => {
             aria-busy={operations.busy}
             onSubmit={(event) => {
               event.preventDefault();
+              if (!workspace.isSuccess) return;
               setError("");
               if (!files.length) {
                 setError("분석할 파일을 먼저 선택해 주세요.");
@@ -344,11 +352,6 @@ export const Home = () => {
             {error && (
               <p className="landing-upload-error" role="alert">
                 {error}
-              </p>
-            )}
-            {workspace.isPending && (
-              <p className="muted" role="status">
-                학습 공간을 불러오고 있습니다.
               </p>
             )}
             {workspace.isError && (

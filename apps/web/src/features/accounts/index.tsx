@@ -16,6 +16,7 @@ const accountTabId = crypto.randomUUID();
 const AccountContext = createContext<z.infer<typeof accountSchema> | null>(
   null,
 );
+export const useAccountReady = () => useContext(AccountContext) !== null;
 
 export const AccountProvider = ({
   children,
@@ -35,7 +36,6 @@ export const AccountProvider = ({
     };
     return () => channel.close();
   }, []);
-  if (account.isPending) return null;
   if (account.isError)
     return (
       <div role="alert">
@@ -44,7 +44,7 @@ export const AccountProvider = ({
       </div>
     );
   return (
-    <AccountContext.Provider value={account.data}>
+    <AccountContext.Provider value={account.data ?? null}>
       {children}
     </AccountContext.Provider>
   );
@@ -95,7 +95,8 @@ export const AccountButton = () => {
       <button
         ref={button}
         className="secondary compact account-button"
-        disabled={operations.busy}
+        aria-hidden={!account}
+        disabled={!account || operations.busy}
         onClick={() => {
           setError("");
           setOpen(true);
@@ -216,6 +217,7 @@ export const AccountButton = () => {
 
 export const AccountStorageNotice = () => {
   const account = useContext(AccountContext);
+  if (!account) return null;
   return (
     <div className="sidebar-note">
       <span className="pill neutral">
